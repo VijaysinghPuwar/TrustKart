@@ -26,6 +26,20 @@ browser ──► https://trustkart.vercel.app ──┬─ static files (Vercel
   permission to `CREATE EXTENSION`, or create them once by hand.
 - **Redis 7+**: e.g. Upstash. Hosted Redis usually requires TLS: set `TRUSTKART_REDIS_SSL=true`.
 
+### When the free database expires
+
+Render deletes free PostgreSQL on a fixed schedule: it stops accepting connections **30 days** after creation and is
+deleted **14 days** after that. The API can't start without it, so every `/api` call hangs. This happened on
+2026-10-28. Nothing irreplaceable is lost (the catalog is reseeded from the repository on the next start), but
+accounts and orders are.
+
+To bring the store back after the old database is gone, push any change to `render.yaml` to `main`: the Blueprint
+syncs, sees the database is missing, creates a new one and rewires the API to it.
+
+To stop it happening every month, use a database that doesn't expire. Create a PostgreSQL 17 database on a host with a
+permanent free tier (Neon, for example), then set `TRUSTKART_DB_URL`, `TRUSTKART_DB_USER` and `TRUSTKART_DB_PASSWORD`
+on the Render service. `TRUSTKART_DB_URL` takes precedence over the separate host, port and name values.
+
 ## 2. Backend (container host)
 
 Build from `backend/Dockerfile` (multi-stage, non-root, layered jar). Health check: `GET /actuator/health`.

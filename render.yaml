@@ -1,10 +1,13 @@
 # Render Blueprint: the TrustKart API and its PostgreSQL database, wired together. Redis is the workspace's existing
 # free Key Value instance (Render allows one per workspace); every TrustKart key starts with "tk:", so it can share.
 # Dashboard → New → Blueprint → pick this repository → Apply. No secrets to type: Render connects the pieces.
+# Pushing a change to this file to main syncs the Blueprint, and a sync recreates any resource below that is missing.
 # The website itself is on Vercel; vercel.json forwards /api/* to the API service below.
 databases:
   - name: trustkart-db
-    plan: free            # free Render Postgres expires after 30 days; upgrade or move it before then
+    # Free Render Postgres stops accepting connections 30 days after creation and is deleted 14 days later. That took
+    # the store down on 2026-10-28; see "When the free database expires" in docs/DEPLOYMENT.md before the next one.
+    plan: free
     region: oregon
     postgresMajorVersion: "17"
     databaseName: trustkart
@@ -52,7 +55,7 @@ services:
         value: https://trustkart-xi.vercel.app
       - key: TRUSTKART_ALLOWED_ORIGINS
         value: https://trustkart-xi.vercel.app
-      # Loads the 1,192-product catalog on first start; safe to leave on (it never duplicates).
+      # Loads the catalog into an empty database on first start; safe to leave on (it never duplicates).
       - key: TRUSTKART_SEED_CATALOG
         value: "true"
       # Optional: Google sign-in. Leave empty to hide the Google button.
