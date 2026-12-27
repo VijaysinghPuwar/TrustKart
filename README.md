@@ -8,7 +8,7 @@ wallet with $100,000. No real money is charged and nothing ships.
 ![Searching for a gaming laptop under $2,000, adding one to the cart, checking out and tracking the order](docs/images/demo.gif)
 
 The API runs on a free server that sleeps when nobody is visiting. You can browse a saved copy of the catalog straight
-away; the cart, wallet and checkout connect once the server is awake, which takes a few minutes.
+away; the cart, wallet and checkout connect once the server is awake, usually within two minutes.
 
 ## What you can do
 
@@ -46,7 +46,7 @@ one stuck.
 **The catalog doesn't depend on the server.** If the API doesn't answer within two seconds, pages switch to the saved
 copy, and back to live data when it responds. Nothing can be bought from the saved copy.
 
-| | |
+| Part | Built with |
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query |
 | Backend | Java 21, Spring Boot 4, Spring Security, JPA, Flyway |
@@ -74,11 +74,13 @@ npm run dev                 # http://localhost:5173
 ## Tests
 
 ```bash
-cd backend && ./mvnw verify            # unit tests, and integration tests on real PostgreSQL and Redis
+cd backend && ./mvnw verify            # unit and integration tests
 cd frontend && npm test                # unit tests
-cd frontend && npx playwright test     # shopping journeys on desktop and phone; needs the app running
-python3 scripts/stress_test.py         # 100 shoppers checking out at once; needs the app running
+cd frontend && npx playwright test     # shopping journeys
+python3 scripts/stress_test.py         # 100 shoppers at once
 ```
+
+The integration tests start their own PostgreSQL and Redis in Docker. The last two need the app running.
 
 GitHub Actions runs everything except the stress test on each pull request, along with a Docker build, a check of every
 product image and a secret scan.

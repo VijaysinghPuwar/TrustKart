@@ -19,6 +19,8 @@ were run alternately, twice each, because the same image can take twice as long 
 | Average request just after starting (150 to 200 requests in) | 406 ms | **142 ms** |
 | Home page with an API that never answers | placeholders only, after 25 s | **products after 2.3 s** |
 
+- On Render itself, the first answer after 19 idle minutes took **70 s** (one measurement, 2026-12-27). The figure
+  recorded for the old build was about 3 minutes.
 - The request timing compares the final image with and without `-XX:TieredStopAtLevel=1`. The optimising compiler would
   overtake it eventually, but a free instance rarely lives long enough.
 - On an empty database the API answers after 148 s and has the full catalog after 317 s. Until then catalog requests
