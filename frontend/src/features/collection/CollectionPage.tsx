@@ -5,6 +5,7 @@ import { PageSpinner } from '@/components/ui/PageSpinner'
 import { useCollection } from '@/data/shopping'
 import { cn } from '@/lib/cn'
 import { AchievementsSection } from './AchievementsSection'
+import { countOf } from '@/lib/countOf'
 import { formatMoney } from '@/lib/money'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -38,7 +39,7 @@ export default function CollectionPage() {
         <Stat
           label="Total spent"
           value={formatMoney(stats.totalVirtualSpend)}
-          note={`${String(stats.purchases)} orders`}
+          note={countOf(stats.purchases, 'order')}
         />
         <Stat
           label="Favorite category"
