@@ -28,6 +28,7 @@ public enum ErrorCode {
     RETURN_WINDOW_CLOSED(HttpStatus.CONFLICT, "The 30-day return window for this order has closed."),
     IDEMPOTENCY_KEY_REQUIRED(HttpStatus.BAD_REQUEST, "An Idempotency-Key header is required."),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Please wait and try again."),
+    CATALOG_LOADING(HttpStatus.SERVICE_UNAVAILABLE, "The store is still loading its catalog. Try again in a minute."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side.");
 
     private final HttpStatus status;

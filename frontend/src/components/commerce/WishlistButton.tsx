@@ -1,4 +1,5 @@
 import { Heart } from 'lucide-react'
+import { isSavedCopy, SAVED_COPY_MESSAGE } from '@/data/liveOrSaved'
 import { useToggleWishlist, useWishlistIds } from '@/data/shopping'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
@@ -21,12 +22,13 @@ export function WishlistButton({
       type="button"
       aria-pressed={saved}
       aria-label={saved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
-      onClick={() =>
+      onClick={() => {
+        if (isSavedCopy({ id: productId })) return notify(SAVED_COPY_MESSAGE)
         toggle.mutate(
           { productId, saved },
           { onSuccess: () => notify(saved ? 'Removed from wishlist' : 'Saved to your wishlist') },
         )
-      }
+      }}
       className={cn(
         'flex size-10 items-center justify-center rounded-control border border-border bg-surface transition-colors hover:border-border-strong',
         saved ? 'text-danger' : 'text-ink-muted',

@@ -108,17 +108,19 @@ public class DemoCatalogSeeder {
     }
 
     public Result seed() {
+        // Checked before anything is parsed: this runs on every cold start, and usually nothing has changed.
+        String fingerprint = fingerprint();
+        Optional<Integer> unchanged = productsSeededFrom(fingerprint);
+        if (unchanged.isPresent()) {
+            log.info("Demo catalog unchanged since the last complete seed ({} products); skipping", unchanged.get());
+            return new Result(0, 0, unchanged.get());
+        }
+
         List<CategorySeed> categorySeeds = withExtensions(
                 read("demo/categories.json", SeedModel.CategoryFile.class).categories());
         List<ProductSeed> productSeeds = new ArrayList<>(read("demo/products.json", SeedModel.ProductFile.class).products());
         List<ProductSeed> catalogSeeds = catalogProducts();
         productSeeds.addAll(catalogSeeds);
-
-        String fingerprint = fingerprint();
-        if (fingerprint.equals(storedFingerprint())) {
-            log.info("Demo catalog unchanged since the last complete seed ({} products); skipping", productSeeds.size());
-            return new Result(0, 0, productSeeds.size());
-        }
 
         Set<String> catalogSkus = catalogSeeds.stream().map(ProductSeed::sku).collect(Collectors.toSet());
         Map<String, ImageSeed> images = new HashMap<>(
@@ -197,9 +199,10 @@ public class DemoCatalogSeeder {
         return refreshed;
     }
 
-    private String storedFingerprint() {
-        return jdbc.sql("SELECT fingerprint FROM catalog_seed_state WHERE id = 1").query(String.class).optional()
-                .orElse(null);
+    /** How many products the last complete seed covered, if it used exactly these files. */
+    private Optional<Integer> productsSeededFrom(String fingerprint) {
+        return jdbc.sql("SELECT products FROM catalog_seed_state WHERE id = 1 AND fingerprint = :f")
+                .param("f", fingerprint).query(Integer.class).optional();
     }
 
     /** SHA-256 over every seed file (name and bytes) plus the seeding logic version. */

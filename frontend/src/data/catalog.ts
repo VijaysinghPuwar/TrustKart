@@ -5,13 +5,16 @@ import type {
   Compare,
   Facets,
   Home,
-  Page,
   ProductCard,
   ProductDetail,
   SearchResult,
   Suggestions,
 } from '@/lib/types'
 import { qk } from './keys'
+import { liveOrSaved } from './liveOrSaved'
+
+/** Only downloaded when the API isn't answering. */
+const saved = () => import('./savedCatalog')
 
 declare global {
   interface Window {
@@ -23,12 +26,15 @@ declare global {
 export function useHome() {
   return useQuery({
     queryKey: qk.home,
-    queryFn: async ({ signal }) => {
-      const early = window.__tkHome
-      window.__tkHome = undefined
-      const data = early ? await early : null
-      return data ?? get<Home>('/catalog/home', signal)
-    },
+    queryFn: ({ signal }) =>
+      liveOrSaved(
+        async () => {
+          const early = window.__tkHome
+          window.__tkHome = undefined
+          return (await early) ?? get<Home>('/catalog/home', signal)
+        },
+        async () => (await saved()).savedHome(),
+      ),
     staleTime: 60_000,
   })
 }
@@ -36,7 +42,11 @@ export function useHome() {
 export function useCategories() {
   return useQuery({
     queryKey: qk.categories,
-    queryFn: ({ signal }) => get<Category[]>('/catalog/categories', signal),
+    queryFn: ({ signal }) =>
+      liveOrSaved(
+        () => get<Category[]>('/catalog/categories', signal),
+        async () => (await saved()).savedCategories(),
+      ),
     staleTime: 5 * 60_000,
   })
 }
@@ -44,7 +54,11 @@ export function useCategories() {
 export function useProduct(slug: string) {
   return useQuery({
     queryKey: qk.product(slug),
-    queryFn: ({ signal }) => get<ProductDetail>(`/catalog/products/${encodeURIComponent(slug)}`, signal),
+    queryFn: ({ signal }) =>
+      liveOrSaved(
+        () => get<ProductDetail>(`/catalog/products/${encodeURIComponent(slug)}`, signal),
+        async () => (await saved()).savedProduct(slug),
+      ),
   })
 }
 
@@ -52,7 +66,10 @@ export function useFacets(category: string | undefined) {
   return useQuery({
     queryKey: qk.facets(category ?? ''),
     queryFn: ({ signal }) =>
-      get<Facets>(`/catalog/categories/${encodeURIComponent(category ?? '')}/facets`, signal),
+      liveOrSaved(
+        () => get<Facets>(`/catalog/categories/${encodeURIComponent(category ?? '')}/facets`, signal),
+        async () => (await saved()).savedFacets(category ?? ''),
+      ),
     enabled: Boolean(category),
     staleTime: 5 * 60_000,
   })
@@ -62,7 +79,11 @@ export function useFacets(category: string | undefined) {
 export function useSearch(qs: string) {
   return useQuery({
     queryKey: qk.search(qs),
-    queryFn: ({ signal }) => get<SearchResult>(`/search${qs}`, signal),
+    queryFn: ({ signal }) =>
+      liveOrSaved(
+        () => get<SearchResult>(`/search${qs}`, signal),
+        async () => (await saved()).savedSearch(qs),
+      ),
     placeholderData: keepPreviousData,
   })
 }
@@ -73,7 +94,11 @@ export const SUGGEST_MIN_LENGTH = 2
 export function useSuggestions(q: string) {
   return useQuery({
     queryKey: qk.suggest(q),
-    queryFn: ({ signal }) => get<Suggestions>(`/search/suggest${queryString({ q })}`, signal),
+    queryFn: ({ signal }) =>
+      liveOrSaved(
+        () => get<Suggestions>(`/search/suggest${queryString({ q })}`, signal),
+        async () => (await saved()).savedSuggestions(q),
+      ),
     enabled: q.length >= SUGGEST_MIN_LENGTH,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
@@ -92,15 +117,11 @@ export function useLookup(ids: number[]) {
 export function useCompare(slugs: string[]) {
   return useQuery({
     queryKey: qk.compare(slugs),
-    queryFn: ({ signal }) => get<Compare>(`/catalog/compare${queryString({ slugs })}`, signal),
-    enabled: slugs.length >= 2,
-  })
-}
-
-export function useCollectionShelf(tag: string) {
-  return useQuery({
-    queryKey: ['collection-shelf', tag],
     queryFn: ({ signal }) =>
-      get<Page<ProductCard>>(`/catalog/products${queryString({ collection: tag, size: 48 })}`, signal),
+      liveOrSaved(
+        () => get<Compare>(`/catalog/compare${queryString({ slugs })}`, signal),
+        async () => (await saved()).savedCompare(slugs),
+      ),
+    enabled: slugs.length >= 2,
   })
 }

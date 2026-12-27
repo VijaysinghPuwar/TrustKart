@@ -6,8 +6,9 @@ A short guide to the performance decisions in this codebase and where to find th
 ## Loading the site
 
 - **Route code splitting.** Every page except Home and 404 is a `React.lazy` chunk (`frontend/src/app/router.tsx`),
-  so a visitor on the home page never downloads checkout, account or rankings code. The entry chunk is 85 KB
-  gzipped.
+  so a visitor on the home page never downloads checkout, account or rankings code. Home loads 133 KB of
+  JavaScript (gzipped) in one file. Splitting the libraries into their own file was tried and made the banner photo
+  0.6 s later on a slow connection, so they stay together.
 - **Early data for the home page.** `public/theme-init.js` already runs in `<head>` (it sets the theme before first
   paint). On `/` it also starts the home catalog request and, once that arrives, preloads the first banner photo
   with the same `srcset`/`sizes` the banner uses. The app picks the request up instead of making its own. This keeps
@@ -24,10 +25,32 @@ A short guide to the performance decisions in this codebase and where to find th
   API. These responses never set cookies (the CSRF cookie is skipped for them; writes are still checked), so they
   are safe to share. Only small personal header data (account, balance, cart count) waits for the API, and the
   "starting up" notice ignores it.
+- **A saved copy when the edge has nothing.** See the next section.
+
+## When the API is asleep or down
+
+`frontend/public/saved-catalog/` is a copy of the public catalog as static files: the home page, every product card,
+and product details in one file per category. If a catalog request isn't answered within 2 seconds, or fails because
+the server is unreachable, `liveOrSaved` (`frontend/src/data/liveOrSaved.ts`) answers from that copy. A notice says so,
+the page keeps checking for the server, and everything on screen reloads with live data when it returns.
+
+- **Nothing is downloaded unless it's needed.** The code that reads the copy is its own chunk, and a visitor only
+  fetches the files for the pages they open.
+- **The copy can be browsed, not bought from.** Its products have negative ids, which exist in no database. Add to
+  cart, Buy now and the wishlist explain that the server is still starting instead of sending a request.
+- **It is simpler than the live store.** Search matches words and a dollar budget; category phrases and
+  specification filters need the server. Stock counts are left out because they would be out of date.
+- **It can't go stale unnoticed.** A unit test compares a fingerprint of the catalog files with the one saved with the
+  copy. After changing the catalog, start a freshly seeded API and run `npm run catalog:save` in `frontend/`.
+
+While a new database is being filled, the API answers catalog requests with `503 CATALOG_LOADING`
+(`CatalogLoadingInterceptor`) rather than a half-empty store that the edge would then cache.
 
 ## Images
 
-Product photos are pre-built WebP files at 400 and 800 px (about 9 KB and 30 KB on average). `ProductImage`
+Product photos are pre-built WebP files at 400 and 800 px (about 9 KB and 30 KB on average). Cards ask for a width
+just under what the 400 px file covers, so phones with 3x screens don't download the 800 px one for a 140 px photo.
+`ProductImage`
 (`frontend/src/components/commerce/ProductImage.tsx`) sets `srcset`, `sizes`, intrinsic width and height,
 `loading="lazy"` below the fold, `decoding="async"`, `fetchpriority="high"` for the first cards, and falls back
 once to a neutral placeholder if a file fails, without retrying.
@@ -74,8 +97,11 @@ once to a neutral placeholder if a file fails, without retrying.
 - **Indexes follow queries.** Full-text search (GIN), category and price, product images by product, orders by
   shopper and date, a partial index on completed orders for rankings, and `product_collection(product_id)` for a
   product's collection tags.
-- **Fast boots.** The catalog seeder stores a fingerprint of its data files and skips work when they haven't
-  changed; when they have, it writes in 100-product transactions so the persistence context stays small.
+- **Fast boots.** The Docker build starts the application once and saves its parsed classes (`app.jsa`, class data
+  sharing), so a start on the free plan's 0.1 CPU doesn't repeat that work. `-XX:TieredStopAtLevel=1` keeps the JVM
+  from spending the same small CPU share on its slower optimising compiler. The catalog seeder stores a fingerprint of
+  its data files and skips reading them when they haven't changed; when they have, it writes in 100-product
+  transactions so the persistence context stays small.
 
 ## Budgets
 
@@ -83,9 +109,9 @@ Set from the measured state so a regression is visible, not aspirational:
 
 | Budget | Current | Limit |
 |---|---|---|
-| Entry JavaScript (gzip) | 85 KB | 110 KB |
+| JavaScript loaded by Home (gzip) | 133 KB | 150 KB |
 | CSS (gzip) | 19 KB | 30 KB |
-| Home, phone, total transfer after scrolling | 1.37 MB | 1.6 MB |
+| Home, phone, total transfer after scrolling | 0.78 MB | 1.0 MB |
 | CLS on any measured page | ≤ 0.005 | 0.05 |
 | SQL statements for an unread-count poll | 13 | 16 |
 
@@ -96,5 +122,7 @@ Set from the measured state so a regression is visible, not aspirational:
 - `frontend/scripts/measure.mjs` and `frontend/scripts/responsive-audit.mjs` reproduce the measurements.
 - `frontend/e2e/overlays-and-keyboard.spec.ts`: the phone notification panel and compare tray stay on screen and out
   of each other's way, account values never truncate, and the keyboard paths for rankings tabs and recent searches.
+- `frontend/e2e/server-away.spec.ts`: with the API refusing or never answering, the store can still be browsed, nothing
+  can be bought, and live data returns without a reload.
 - Backend integration tests cover notifications, leaderboards, cart and checkout behaviour after the query changes,
   including concurrent cart and wishlist writes.
