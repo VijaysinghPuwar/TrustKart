@@ -200,7 +200,10 @@ export function SmartSearch() {
           }}
           onBlur={() => {
             setFocused(false)
-            window.setTimeout(() => setOpen(false), 120)
+            // Late enough for a click on a suggestion to land, and not at all if the visitor is already back.
+            window.setTimeout(() => {
+              if (document.activeElement !== inputRef.current) setOpen(false)
+            }, 120)
           }}
           onKeyDown={onKeyDown}
           placeholder={`${ROTATING[placeholderIndex] ?? ''}…`}

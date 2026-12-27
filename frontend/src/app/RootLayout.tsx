@@ -34,7 +34,10 @@ export function RootLayout() {
       <SiteFooter />
       <CompareTray />
       <CartDrawer />
-      <ScrollRestoration />
+      {/* Every full page load has the key "default", so without the address one page's position is given to the next. */}
+      <ScrollRestoration
+        getKey={({ key, pathname, search }) => (key === 'default' ? pathname + search : key)}
+      />
     </div>
   )
 }

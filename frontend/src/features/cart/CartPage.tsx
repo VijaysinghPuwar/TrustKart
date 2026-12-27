@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { PageSpinner } from '@/components/ui/PageSpinner'
 import { QuantityStepper } from '@/components/ui/QuantityStepper'
 import { useCart, useMoveToWishlist, useRemoveCartLine, useUpdateCartLine, useWallet } from '@/data/shopping'
+import { countOf } from '@/lib/countOf'
 import { formatMoney, subtractMoney } from '@/lib/money'
 import { usePageTitle } from '@/lib/usePageTitle'
 import type { CartLine } from '@/lib/types'
@@ -51,7 +52,7 @@ export default function CartPage() {
           >
             <dl className="flex flex-col gap-2 text-sm tabular">
               <div className="flex">
-                <dt>Subtotal ({itemCount} items)</dt>
+                <dt>Subtotal ({countOf(itemCount, 'item')})</dt>
                 <dd className="ml-auto font-semibold">{formatMoney(subtotal)}</dd>
               </div>
               <div className="flex text-ink-muted">

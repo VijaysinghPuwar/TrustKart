@@ -1,5 +1,63 @@
 # Performance audit
 
+Two passes, newest first. Every number was measured.
+
+# December 2026: cold starts and phone images
+
+Measured 2026-12-27 on the same MacBook as below, against the local stack with the 2,201-product catalog. "Before" is
+the build that was live until then.
+
+## Waiting for a sleeping API
+
+The API image was started with Render's free-plan limits (0.1 CPU, 512 MB) against a seeded database. The two images
+were run alternately, twice each, because the same image can take twice as long when the laptop is busy or warm.
+
+| | Before | After |
+|---|---|---|
+| Start to first home page data | 441 s, 527 s | **134 s, 135 s** |
+| Memory once started | 368 MB, 372 MB | **283 MB, 283 MB** |
+| Average request just after starting (150 to 200 requests in) | 406 ms | **142 ms** |
+| Home page with an API that never answers | placeholders only, after 25 s | **products after 2.3 s** |
+
+- The request timing compares the final image with and without `-XX:TieredStopAtLevel=1`. The optimising compiler would
+  overtake it eventually, but a free instance rarely lives long enough.
+- On an empty database the API answers after 148 s and has the full catalog after 317 s. Until then catalog requests
+  return 503, and visitors see the saved copy.
+
+## Page weight on a phone
+
+Product cards on 3x screens were downloading the 800 px photo to show it 140 px wide. They now use the 400 px file.
+Median of three cold loads, scrolled to the bottom:
+
+| Page | Before | After |
+|---|---|---|
+| Home | 1,359 KB | **780 KB** |
+| Search | 1,202 KB | **552 KB** |
+| Category | 1,136 KB | **527 KB** |
+| Deals | 1,696 KB | **656 KB** |
+| Product | 405 KB | **322 KB** |
+
+Desktop pages changed by less than 20 KB. Layout shift stayed at or below 0.005 everywhere.
+
+## Largest paint on slow 4G
+
+Lighthouse 12, mobile preset, median of three runs. Lighthouse can estimate a slow network or actually apply one, and for
+Home the two disagree:
+
+| Page | Throttling | Before | After |
+|---|---|---|---|
+| Home | applied | 3.9 s | **3.2 s** |
+| Deals | applied | 4.7 s | **4.3 s** |
+| Home | estimated (default) | **4.5 s** | 4.9 s |
+
+The estimate got worse with the dependency update that came before this pass, not with the changes above; which package
+caused it was not traced. The applied figure is a real page load, so that is the one to go by.
+
+Putting the libraries in their own file, so that returning visitors could keep it between deploys, made Home's applied
+figure 0.6 s worse. It was removed.
+
+# September 2026: layout shift, requests and queries
+
 Measured 2026-09-29 on a MacBook (Apple M5) against the local stack: the production frontend build served by
 `vite preview`, the Spring Boot API on port 8080 and PostgreSQL 17 in Docker, with the full 1,836-product catalog.
 Every number below was measured; nothing is estimated. Where a number did not change it is still listed, so the
@@ -133,14 +191,9 @@ and 1920 px as a signed-in shopper with orders and a cart.
 
 ## Remaining issues
 
-- **Home LCP on slow 4G is still 4.7 s.** The banner image can't start downloading until the home data arrives;
-  both now start during page load, not after the app boots, but the first paint itself waits for 85 KB of gzipped
-  entry JavaScript and 19 KB of CSS. Next step would be server-rendering or statically generating the home page.
-- **Phone product cards use the 800 px image** on 3x screens (about 38 KB each). A 600 px variant would cut that
-  by roughly a third without visible loss; it belongs in the catalog image pipeline.
+- **Home LCP on slow 4G is still over 3 s.** The banner image can't start downloading until the home data arrives;
+  both now start during page load, not after the app boots, but the first paint itself waits for 133 KB of gzipped
+  JavaScript and 19 KB of CSS. Next step would be server-rendering or statically generating the home page.
 - **Facets** still run one query per filterable spec (16 for laptops). Cached HTTP responses hide most of it.
-- **Render cold starts** (free plan) take about 3 minutes. Since 2026-09-29 the public catalog is served from
-  Vercel's edge while the API wakes: on the live site, home data and categories return `x-vercel-cache: HIT` in
-  0.1 to 0.4 s with no cookie, and a fresh browser showed the home banner after 274 ms. The edge cache is per
-  region, so the very first visitor in a region can still wait for the API; the keep-warm workflow (GitHub may
-  delay scheduled runs) or an external uptime monitor pinging `/api/v1/catalog/home` covers that.
+- **Render cold starts**: see the December pass above. Public catalog responses are also cached at Vercel's edge, so a
+  visitor in a region with a warm cache never waits.

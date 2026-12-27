@@ -5,6 +5,7 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { QuantityStepper } from '@/components/ui/QuantityStepper'
 import { useCart, useRemoveCartLine, useUpdateCartLine, useWallet } from '@/data/shopping'
+import { countOf } from '@/lib/countOf'
 import { formatMoney, subtractMoney } from '@/lib/money'
 import { useCartDrawer } from '@/state/cartDrawer'
 import { ProductImage } from './ProductImage'
@@ -29,7 +30,7 @@ export function CartDrawer() {
       onClose={hide}
       variant="drawer"
       title="Cart"
-      description={lines.length ? `${String(cart?.itemCount ?? 0)} items` : undefined}
+      description={lines.length ? countOf(cart?.itemCount ?? 0, 'item') : undefined}
       footer={
         lines.length > 0 && (
           <div className="flex flex-col gap-3.5">

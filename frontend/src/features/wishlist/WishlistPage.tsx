@@ -7,6 +7,7 @@ import { PageSpinner } from '@/components/ui/PageSpinner'
 import { useToast } from '@/components/ui/Toast'
 import { useAddToCart, useWishlistListMutations, useWishlists } from '@/data/shopping'
 import { ApiError } from '@/lib/api'
+import { countOf } from '@/lib/countOf'
 import { usePageTitle } from '@/lib/usePageTitle'
 
 export default function WishlistPage() {
@@ -42,7 +43,7 @@ export default function WishlistPage() {
         if (!(e instanceof ApiError)) throw e
       }
     }
-    notify(`${String(added)} of ${String(productIds.length)} items added to your cart`)
+    notify(`${String(added)} of ${countOf(productIds.length, 'item')} added to your cart`)
   }
 
   return (
@@ -81,7 +82,7 @@ export default function WishlistPage() {
             <h2 id={`list-${list.id}`} className="text-[22px] font-bold">
               {list.name}
             </h2>
-            <span className="text-[13px] text-ink-muted">{list.items.length} items</span>
+            <span className="text-[13px] text-ink-muted">{countOf(list.items.length, 'item')}</span>
             <div className="ml-auto flex gap-2">
               {list.items.length > 0 && (
                 <Button

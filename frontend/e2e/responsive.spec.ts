@@ -44,3 +44,14 @@ test('the phone header fits on one row above the search box', async ({ page }) =
     expect(header?.height ?? 0, `header height at ${String(width)}px`).toBeLessThan(180)
   }
 })
+
+test('a page opened by its address starts at the top, wherever the last page was scrolled', async ({
+  page,
+}) => {
+  await page.goto('/c/laptops')
+  await expect(page.getByRole('main').getByRole('article').first()).toBeVisible()
+  await page.evaluate('window.scrollTo(0, 700)')
+  await page.goto('/deals')
+  await expect(page.getByRole('main').getByRole('article').first()).toBeVisible()
+  expect(await page.evaluate('window.scrollY')).toBe(0)
+})

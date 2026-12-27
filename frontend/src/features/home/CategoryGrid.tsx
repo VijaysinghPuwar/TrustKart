@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { countOf } from '@/lib/countOf'
 import type { Category } from '@/lib/types'
 import categoryImages from './categoryImages.json'
 
@@ -36,7 +37,7 @@ export function CategoryGrid({ categories }: { categories: Category[] }) {
                   )}
                 </span>
                 <span className="text-sm font-medium">{c.name}</span>
-                <span className="-mt-1.5 text-xs text-ink-muted">{c.productCount} items</span>
+                <span className="-mt-1.5 text-xs text-ink-muted">{countOf(c.productCount, 'item')}</span>
               </Link>
             </li>
           )

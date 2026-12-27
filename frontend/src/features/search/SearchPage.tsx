@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { useCategories, useSearch } from '@/data/catalog'
+import { countOf } from '@/lib/countOf'
 import { usePageTitle } from '@/lib/usePageTitle'
 import type { Category } from '@/lib/types'
 import { FilterPanel } from './FilterPanel'
@@ -239,7 +240,7 @@ export default function SearchPage({ preset, title }: SearchPageProps) {
         title="Filters"
         footer={
           <Button className="w-full" onClick={() => setFiltersOpen(false)}>
-            Show {data?.results.totalItems ?? ''} results
+            Show {data ? countOf(data.results.totalItems, 'result') : 'results'}
           </Button>
         }
       >
