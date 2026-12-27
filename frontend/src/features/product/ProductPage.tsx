@@ -14,6 +14,7 @@ import { Price } from '@/components/ui/Price'
 import { QuantityStepper } from '@/components/ui/QuantityStepper'
 import { useToast } from '@/components/ui/Toast'
 import { useProduct } from '@/data/catalog'
+import { isSavedCopy, SAVED_COPY_MESSAGE } from '@/data/liveOrSaved'
 import { ApiError } from '@/lib/api'
 import type { OptionSelection } from '@/lib/types'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -52,7 +53,7 @@ export default function ProductPage() {
   const bottomBar = usePublishedHeight('--tk-bottom-bar')
 
   useEffect(() => {
-    if (viewedId !== undefined) recordView(viewedId)
+    if (viewedId !== undefined && !isSavedCopy({ id: viewedId })) recordView(viewedId)
   }, [viewedId])
 
   if (product.isPending) return <PageSpinner />
@@ -174,7 +175,11 @@ export default function ProductPage() {
                 >
                   {justAdded === p.id ? 'Added ✓' : 'Add to cart'}
                 </Button>
-                <Button size="lg" className="flex-1" onClick={() => setInstantOpen(true)}>
+                <Button
+                  size="lg"
+                  className="flex-1"
+                  onClick={() => (isSavedCopy(p) ? notify(SAVED_COPY_MESSAGE) : setInstantOpen(true))}
+                >
                   Buy now
                 </Button>
               </div>

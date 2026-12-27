@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isSavedCopy, SAVED_COPY_MESSAGE } from '@/data/liveOrSaved'
 import { useAddToCart } from '@/data/shopping'
 import { ApiError } from '@/lib/api'
 import type { OptionSelection, ProductCard } from '@/lib/types'
@@ -11,6 +12,7 @@ export function useAddToCartAction() {
   const [justAdded, setJustAdded] = useState<number | null>(null)
 
   function addToCart(product: Pick<ProductCard, 'id' | 'name'>, quantity = 1, options?: OptionSelection) {
+    if (isSavedCopy(product)) return notify(SAVED_COPY_MESSAGE)
     add.mutate(
       // Products without options send none, so the request is unchanged for them.
       { productId: product.id, quantity, ...(options && Object.keys(options).length ? { options } : {}) },

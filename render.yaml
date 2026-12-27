@@ -30,7 +30,7 @@ services:
       # Tuned for the free plan's 512 MB: tested with the full catalog seeded and a 40-shopper stress test
       # (about 420 MB used, no out-of-memory).
       - key: JAVA_TOOL_OPTIONS
-        value: -XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m -XX:MaxMetaspaceSize=192m -XX:+ExitOnOutOfMemoryError
+        value: -XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:ReservedCodeCacheSize=64m -XX:MaxMetaspaceSize=192m -XX:+ExitOnOutOfMemoryError
       - key: TRUSTKART_DB_HOST
         fromDatabase: { name: trustkart-db, property: host }
       - key: TRUSTKART_DB_PORT

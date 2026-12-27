@@ -29,8 +29,8 @@ browser ──► https://trustkart.vercel.app ──┬─ static files (Vercel
 ### When the free database expires
 
 Render deletes free PostgreSQL on a fixed schedule: it stops accepting connections **30 days** after creation and is
-deleted **14 days** after that. The API can't start without it, so every `/api` call hangs. This happened on
-2026-10-28. Nothing irreplaceable is lost (the catalog is reseeded from the repository on the next start), but
+deleted **14 days** after that. The API can't start without it: visitors can browse the saved copy of the catalog, but
+the cart, wallet, checkout and accounts stop working. This happened on 2026-10-28. Nothing irreplaceable is lost (the catalog is reseeded from the repository on the next start), but
 accounts and orders are.
 
 To bring the store back after the old database is gone, push any change to `render.yaml` to `main`: the Blueprint
@@ -59,7 +59,7 @@ Environment variables (never commit real values):
 | `TRUSTKART_JWT_SECRET` | yes | 32+ random bytes, base64: `openssl rand -base64 48` |
 | `TRUSTKART_PUBLIC_ORIGIN` | yes | `https://trustkart.vercel.app`: the origin browsers use; pins the Google sign-in callback |
 | `TRUSTKART_ALLOWED_ORIGINS` | yes | Same origin as above (comma-separated if several) |
-| `TRUSTKART_SEED_CATALOG` | first deploy | `true` loads the demo catalog (905 products) on startup; safe to leave on, seeding is idempotent |
+| `TRUSTKART_SEED_CATALOG` | first deploy | `true` loads the demo catalog (2,201 products) on startup; safe to leave on, seeding is idempotent |
 | `TRUSTKART_TRUSTED_PROXIES` | see below | Regex of proxy addresses whose `X-Forwarded-*` headers are trusted |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | Enables "Sign in with Google" |
 | `TRUSTKART_API_DOCS_ENABLED` | no | `false` in production |

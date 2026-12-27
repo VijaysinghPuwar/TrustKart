@@ -15,7 +15,7 @@ a real browser where it has UI. Last reviewed 2026-09-29.
 | Design tokens (light + dark) | TESTED | n/a | Tailwind `@theme` tokens | visual audit | P0 |
 | Header, category nav (overflow collapses into "More"), footer | TESTED | n/a | layout | E2E + screenshots at 390/1024/1440/1920 | P0 |
 | Home: rotating deals banner, collection tiles, deals, featured, departments | TESTED | home API (studio-photo banner rule) | home | E2E + screenshots | P0 |
-| Catalog: 905 products, 18 departments, JSONB specs, inventory | TESTED | Flyway + JPA, idempotent seeder | n/a | CatalogApiIT | P0 |
+| Catalog: 2,201 products, 18 departments, JSONB specs, inventory | TESTED | Flyway + JPA, idempotent seeder | n/a | CatalogApiIT | P0 |
 | Product photography: official manufacturer images, provenance recorded | TESTED | images.json + credits | credits page | `scripts/validate_images.py` (0 errors) | P0 |
 | Product list: filter, sort, paginate, spec facets | TESTED | search SQL + facets | search page | API + E2E | P0 |
 | Product detail page | TESTED | product API | PDP | E2E | P0 |

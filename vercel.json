@@ -64,6 +64,15 @@
       ]
     },
     {
+      "source": "/saved-catalog/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
       "source": "/brand/(.*)",
       "headers": [
         {
